@@ -1,16 +1,29 @@
 import axios from 'axios';
+import { LAB_CONFIG } from '../config/labConfig.js';
 
-// Helper to reliably get the API base URL across localhost and production (e.g. Vercel + Render)
+// Helper to reliably get the API base URL across localhost and production (driven by lab.config.json or VITE_API_BASE_URL)
 export const getApiBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_BASE_URL;
+  const isLocalhost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  if (isLocalhost) {
+    if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
+      return envUrl.trim().replace(/\/+$/, '');
+    }
+    if (LAB_CONFIG.localApiBaseUrl) {
+      return LAB_CONFIG.localApiBaseUrl;
+    }
+    return 'http://localhost:5000';
+  }
+
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
     return envUrl.trim().replace(/\/+$/, '');
   }
-  // If running in browser on localhost, default to local Express port
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    return 'http://localhost:5001';
+  if (LAB_CONFIG.apiBaseUrl) {
+    return LAB_CONFIG.apiBaseUrl;
   }
-  // Production fallback: live backend server on Render
   return 'https://newlifecaremdnserver.onrender.com';
 };
 
